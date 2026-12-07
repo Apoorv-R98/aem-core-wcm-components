@@ -49,6 +49,8 @@ import com.adobe.cq.wcm.core.components.services.contentai.ContentAIClientExcept
 import com.adobe.cq.wcm.core.components.services.contentai.ContentSourceListResult;
 import com.adobe.cq.wcm.core.components.services.contentai.ContentSourceQueryResult;
 import com.adobe.cq.wcm.core.components.services.contentai.ContentSourceSearchResult;
+import com.adobe.cq.wcm.core.components.internal.services.contentai.passage.EnrichmentRequestContext;
+import com.adobe.cq.wcm.core.components.internal.services.contentai.passage.PublicPageFetcher;
 import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import com.fasterxml.jackson.databind.node.ArrayNode;
@@ -182,6 +184,17 @@ public class ContentAIClientImpl implements ContentAIClient {
     @Override
     public ContentSourceSearchResult search(String contentSource, String contentSourceType, String query, int limit,
         String cursor) throws ContentAIClientException {
+        return searchInternal(contentSource, contentSourceType, query, limit, cursor, null);
+    }
+
+    /** Internal POC retrieval uses the same query contract with a request-wide cancellation budget. */
+    public ContentSourceSearchResult searchWithContext(String contentSource, String contentSourceType, String query, int limit,
+        EnrichmentRequestContext context) throws ContentAIClientException {
+        return searchInternal(contentSource, contentSourceType, query, limit, null, context);
+    }
+
+    private ContentSourceSearchResult searchInternal(String contentSource, String contentSourceType, String query, int limit,
+        String cursor, EnrichmentRequestContext context) throws ContentAIClientException {
         ObjectNode body = mapper.createObjectNode();
         ObjectNode contentSourceNode = body.putObject("contentSource");
         contentSourceNode.put("name", contentSource);
@@ -225,7 +238,7 @@ public class ContentAIClientImpl implements ContentAIClient {
             pagination.put("cursor", cursor);
         }
 
-        JsonNode response = executeRequest("/content-sources/search", body, true);
+        JsonNode response = executeRequest("/content-sources/search", body, true, context);
         try {
             return mapper.treeToValue(response, ContentSourceSearchResult.class);
         } catch (IOException e) {
@@ -291,6 +304,11 @@ public class ContentAIClientImpl implements ContentAIClient {
 
     private JsonNode executeRequest(String path, ObjectNode body, boolean includeConsumerHeader)
         throws ContentAIClientException {
+        return executeRequest(path, body, includeConsumerHeader, null);
+    }
+
+    private JsonNode executeRequest(String path, ObjectNode body, boolean includeConsumerHeader, EnrichmentRequestContext context)
+        throws ContentAIClientException {
         // See executeGet's comment on why config is snapshotted once per request.
         ContentAIConfig config = this.config;
         String apiKey = config.apiKey();
@@ -308,7 +326,20 @@ public class ContentAIClientImpl implements ContentAIClient {
                 post.setHeader(CONSUMER_ID_HEADER, CONSUMER_ID);
             }
             post.setEntity(new StringEntity(mapper.writeValueAsString(body), StandardCharsets.UTF_8));
-
+            if (context != null) {
+                post.setConfig(RequestConfig.custom().setConnectTimeout(context.timeout(2000))
+                    .setSocketTimeout(context.timeout(3000)).setConnectionRequestTimeout(context.timeout(2000))
+                    .setRedirectsEnabled(false).build());
+                context.register(post);
+                try (CloseableHttpResponse response = httpClient.execute(post)) {
+                    context.checkActive();
+                    if (response.getStatusLine().getStatusCode() != HttpStatus.SC_OK || response.getEntity() == null) {
+                        throw new ContentAIClientException("POC retrieval unavailable", 0);
+                    }
+                    byte[] bytes = PublicPageFetcher.readBounded(response.getEntity().getContent(), 1024 * 1024, context);
+                    return mapper.readTree(bytes);
+                } finally { context.unregister(post); }
+            }
             return executeAndParse(httpClient, post, path);
         } catch (IOException e) {
             throw new ContentAIClientException("Failed to call Content AI at " + path, e);
