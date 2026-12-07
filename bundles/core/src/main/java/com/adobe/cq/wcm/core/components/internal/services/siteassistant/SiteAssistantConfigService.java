@@ -25,6 +25,12 @@ import org.jetbrains.annotations.NotNull;
 public interface SiteAssistantConfigService {
 
     /**
+     * @return one immutable snapshot of the whole configuration (a single atomic read).
+     */
+    @NotNull
+    SiteAssistantSettings getSettings();
+
+    /**
      * @return the validated API base path, or an empty string when the configured value is invalid.
      */
     @NotNull

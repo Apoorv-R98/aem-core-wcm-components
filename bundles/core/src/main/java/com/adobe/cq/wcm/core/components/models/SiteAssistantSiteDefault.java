@@ -15,40 +15,40 @@
  ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~*/
 package com.adobe.cq.wcm.core.components.models;
 
-import java.util.Collections;
-import java.util.List;
-
 import org.jetbrains.annotations.NotNull;
 
 /**
  * Use-object of the {@code sitedefault.html} script of the Site Assistant component: decides whether the site-level
  * default mounts on the current page. It exposes display-safe values only.
  *
- * @since com.adobe.cq.wcm.core.components.models 12.34.0
+ * @since com.adobe.cq.wcm.core.components.models 12.35.0
  */
 public interface SiteAssistantSiteDefault {
 
     /**
-     * @return {@code true} when the site default is enabled, the API base is valid and the current page lies under one
-     *         of the configured path prefixes (matched on a path segment boundary).
-     * @since com.adobe.cq.wcm.core.components.models 12.34.0
+     * @return {@code true} when the site default is enabled, the API base is valid, the current content path lies
+     *         under one of the configured content path prefixes (matched server side on a path segment boundary) and
+     *         the request path validates as a mount path.
+     * @since com.adobe.cq.wcm.core.components.models 12.35.0
      */
     default boolean isActive() {
         return false;
     }
 
     /**
-     * @return the valid configured path prefixes, without trailing slashes.
-     * @since com.adobe.cq.wcm.core.components.models 12.34.0
+     * @return the single public path to emit as the widget's mount prefix: the request's own URI path (the value
+     *         {@code window.location.pathname} will have), validated by the strict path pattern; an empty string when
+     *         the site default is not active for this request or the path does not validate.
+     * @since com.adobe.cq.wcm.core.components.models 12.35.0
      */
     @NotNull
-    default List<String> getPathPrefixes() {
-        return Collections.emptyList();
+    default String getMountPath() {
+        return "";
     }
 
     /**
      * @return the validated API base path, or an empty string when invalid.
-     * @since com.adobe.cq.wcm.core.components.models 12.34.0
+     * @since com.adobe.cq.wcm.core.components.models 12.35.0
      */
     @NotNull
     default String getApiBase() {

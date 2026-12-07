@@ -70,6 +70,39 @@ class SiteAssistantSupportTest {
         assertEquals("", SiteAssistantSupport.cleanDisplayText(value, 280));
     }
 
+    @ParameterizedTest
+    @ValueSource(strings = {"a\u2028b", "a\u2029b", "a\u200Bb", "a\u200Eb", "a\u200Fb", "a\u202Ab", "a\u202Eb", "a\u2060b",
+        "a\u2064b", "a\u2066b", "a\u2069b", "\uFEFFab", "ab\uFEFF"})
+    void cleanDisplayTextRejectsSeparatorsAndInvisibleFormatCharacters(String value) {
+        assertEquals("", SiteAssistantSupport.cleanDisplayText(value, 280));
+    }
+
+    @Test
+    void cleanDisplayTextKeepsOrdinaryUnicodeNextToTheBlockedRanges() {
+        assertEquals("a\u2010b", SiteAssistantSupport.cleanDisplayText("a\u2010b", 40));
+        assertEquals("a\u2065b".replace("\u2065", "\u2070"), SiteAssistantSupport.cleanDisplayText("a\u2070b", 40));
+    }
+
+    @ParameterizedTest
+    @ValueSource(strings = {"/content/site/en.html", "/en.html", "/a/b/c", "/a.b~c_d-e/f.html"})
+    void validPublicPathKeepsStrictPaths(String value) {
+        assertEquals(value, SiteAssistantSupport.validPublicPath(value));
+    }
+
+    @ParameterizedTest
+    @NullAndEmptySource
+    @ValueSource(strings = {"/", "x.html", "/a%20b", "/a%2e%2e/b", "/a/../b", "/a//b", "/a;x=1", "/a?x=1", "/a b", "/\u00e9",
+        "http://evil.example/x", "//evil.example/x"})
+    void validPublicPathRejectsEverythingElse(String value) {
+        assertEquals("", SiteAssistantSupport.validPublicPath(value));
+    }
+
+    @Test
+    void validPublicPathLengthBoundary() {
+        assertEquals("/" + "a".repeat(200), SiteAssistantSupport.validPublicPath("/" + "a".repeat(200)));
+        assertEquals("", SiteAssistantSupport.validPublicPath("/" + "a".repeat(201)));
+    }
+
     @Test
     void normalizePrefix() {
         assertEquals("/content/site", SiteAssistantSupport.normalizePrefix("/content/site"));

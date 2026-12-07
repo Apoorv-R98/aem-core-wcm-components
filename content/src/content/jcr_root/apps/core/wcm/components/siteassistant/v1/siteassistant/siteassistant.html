@@ -14,7 +14,7 @@
   ~ limitations under the License.
   ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~*/-->
 <sly data-sly-use.assistant="com.adobe.cq.wcm.core.components.models.SiteAssistant"
-     data-sly-set.authoring="${wcmmode.edit || wcmmode.design}"></sly>
+     data-sly-set.authoring="${wcmmode.edit || wcmmode.design || wcmmode.preview}"></sly>
 <sly data-sly-test="${authoring}"
      data-sly-use.placeholderTemplate="core/wcm/components/commons/v1/templates.html"
      data-sly-call="${placeholderTemplate.placeholder @ isEmpty=true, classAppend='cmp-siteassistant'}"></sly>

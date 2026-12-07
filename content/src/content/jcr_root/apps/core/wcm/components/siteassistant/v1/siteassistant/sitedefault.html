@@ -20,16 +20,17 @@
         <sly data-sly-include="/apps/core/wcm/components/siteassistant/v1/siteassistant/sitedefault.html"></sly>
 
     It renders nothing unless the OSGi site configuration (SiteAssistantConfig) enables siteDefaultEnabled, the current
-    page lies under one of siteDefaultPathPrefixes (matched on a path segment boundary), and apiBase is valid. A
+    page's content path lies under one of siteDefaultPathPrefixes (matched server side on a path segment boundary),
+    apiBase is valid and the request path validates. The server is the authority: the browser receives ONLY this
+    request's own public path as the single mount prefix (the value window.location.pathname will have), never the
+    configured content prefixes. Emits inline scripts (a strict CSP needs a nonce or an external config file).
+    TODO(production): verify vanity URLs and dispatcher rewrites on a real dispatcher setup. A
     Site Assistant component instance already on the page wins: the widget mounts at most once, never in the editor,
     design or preview modes.
 */-->
 <sly data-sly-use.siteDefault="com.adobe.cq.wcm.core.components.models.SiteAssistantSiteDefault"
-     data-sly-test="${siteDefault.active && !wcmmode.edit && !wcmmode.design && !wcmmode.preview}">
-    <script>window.SITE_ASSISTANT_CONFIG = {pathPrefixes: [], apiBase: "${siteDefault.apiBase @ context='scriptString'}"};</script>
-    <sly data-sly-list.prefix="${siteDefault.pathPrefixes}">
-        <script>window.SITE_ASSISTANT_CONFIG.pathPrefixes.push("${prefix @ context='scriptString'}");</script>
-    </sly>
+     data-sly-test="${siteDefault.active && siteDefault.mountPath && !wcmmode.edit && !wcmmode.design && !wcmmode.preview}">
+    <script>window.SITE_ASSISTANT_CONFIG = {pathPrefixes: ["${siteDefault.mountPath @ context='scriptString'}"], apiBase: "${siteDefault.apiBase @ context='scriptString'}"};</script>
     <sly data-sly-use.clientlib="/libs/granite/sightly/templates/clientlib.html"
          data-sly-call="${clientlib.js @ categories='core.wcm.components.siteassistant.v1'}"></sly>
 </sly>

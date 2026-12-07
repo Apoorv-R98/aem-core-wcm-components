@@ -30,7 +30,7 @@ Everything rendered or exported is display-only: `launcherLabel`, `position`, `g
 2. `./position` - `start` or `end` (default `end`; any other value falls back to `end`)
 3. `./greeting` - opening message, at most 280 characters
 
-A value that is too long, or contains a control character or one of `<`, `>`, `&`, is ignored (not truncated), which matches how the service and the widget treat invalid display hints. All values are escaped by HTL on output.
+A value that is too long, or contains a control character, a Unicode line/paragraph separator (U+2028/2029), a bidi or zero-width format character (U+200B-U+200F, U+202A-U+202E, U+2060-U+2064, U+2066-U+2069, U+FEFF) or one of `<`, `>`, `&`, is ignored (not truncated), which matches how the service and the widget treat invalid display hints (the separator/format-character checks are deliberately stricter than the service). All values are escaped by HTL on output.
 
 ### Markup
 ```html
@@ -56,7 +56,40 @@ Include once in the page footer of the site:
 ```html
 <sly data-sly-include="/apps/core/wcm/components/siteassistant/v1/siteassistant/sitedefault.html"></sly>
 ```
-When `siteDefaultEnabled` is true, `apiBase` is valid and the current page matches a prefix, it emits `window.SITE_ASSISTANT_CONFIG = {pathPrefixes: [...], apiBase: "..."}` (each value escaped with the HTL `scriptString` context) followed by the clientlib. The widget loader mounts only on a configured prefix, never inside the editor (iframe, `/editor.html`, `wcmmode` query or cookie), and at most once, so a page instance (whose element already exists) wins over the site default.
+The server decides. When `siteDefaultEnabled` is true, `apiBase` is valid, the current page's content path (`currentPage.getPath()`) lies under one of the configured `siteDefaultPathPrefixes` and the request path validates, it emits
+
+```html
+<script>window.SITE_ASSISTANT_CONFIG = {pathPrefixes: ["/en/home.html"], apiBase: "/api/v1/conversations"};</script>
+```
+
+followed by the clientlib. `pathPrefixes` holds exactly ONE entry: the request's own public URI path (`request.getRequestURI()`, the value `window.location.pathname` will have, so Sling mappings are honoured), validated with the strict path pattern `^/[A-Za-z0-9._~/-]{1,200}$` (no `..`, no `//`). If it does not validate (for example it contains `%`, `;` or non-ASCII characters) nothing is emitted: fail safe, a documented limitation. The configured content prefixes are matched server side only and are never sent to the browser. The widget loader (unchanged) matches that single prefix on a segment boundary, never mounts inside the editor (iframe, `/editor.html`, `wcmmode` query or cookie), and mounts at most once, so a page instance (whose element already exists) wins over the site default. Values are escaped with the HTL `scriptString` context.
+
+TODO(production): publish URL mapping is handled by emitting the request path; vanity URLs and dispatcher rewrites must be verified on a real dispatcher setup (the local integration verifies on author only).
+
+`sitedefault.html` emits inline `<script>` blocks. A strict Content Security Policy would block them; Task 12 must verify on the instance, and production needs a nonce or an external config file.
+
+### Authoring modes
+| wcmmode | `siteassistant.html` | `sitedefault.html` |
+|---|---|---|
+| edit | author placeholder only, no element, no script | nothing |
+| design | no element, no script (the shared placeholder template draws nothing in design) | nothing |
+| preview | no element, no script (the placeholder template shows its placeholder) | nothing |
+| disabled / publish | element + clientlib (or the disabled marker when `apiBase` is invalid) | emitted when active |
+
+This matches the loader's edit modes (`edit`, `design`, `preview`).
+
+### OSGi configuration notes
+The PID is the class name `com.adobe.cq.wcm.core.components.internal.services.siteassistant.SiteAssistantConfigServiceImpl`. An invalid `apiBase` or `siteDefaultPathPrefixes` entry is ignored and logged at WARN with the property name only (never the value). No `ui.config` runmode files were added; the local author gets its OSGi configuration at install time. TODO(production): the production design places runmode configs under `ui.config`; add them there.
+
+### Verification on a real instance (Task 12/13)
+Not covered by the unit tests (HTL is only compile-checked). Verify on the instance:
+1. Rendered attributes with a hostile dialog value (e.g. `"><img src=x onerror=alert(1)>`, `&`, line separators): the value is dropped or attribute-escaped, no markup breaks out.
+2. Placeholder in edit, design and preview; no live element or script in those modes.
+3. Invalid `apiBase`: only `<div class="cmp-siteassistant--disabled" hidden>` and no script or clientlib.
+4. The `window.SITE_ASSISTANT_CONFIG` output (one prefix equal to the request path, no configured prefixes) and that its script comes before the clientlib script.
+5. Mount-once with a component instance plus the site default on the same page.
+6. The clientlib is served from `/etc.clientlibs/...` and loads (CSP, caching).
+7. `.model.json` of an instance leaks nothing beyond `launcherLabel`, `position`, `greeting`, `apiBase`, `enabled` and the generic component fields.
 
 ### Client libraries
 `core.wcm.components.siteassistant.v1` embeds the prebuilt widget bundle `clientlibs/site/js/assistant.iife.js`.

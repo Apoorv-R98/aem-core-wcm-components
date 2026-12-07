@@ -24,7 +24,7 @@ import org.jetbrains.annotations.NotNull;
  * The model carries display-only hints and a validated same-origin API base path. It never carries a key,
  * content source name, provider, profile identifier or any other credential.
  *
- * @since com.adobe.cq.wcm.core.components.models 12.34.0
+ * @since com.adobe.cq.wcm.core.components.models 12.35.0
  */
 public interface SiteAssistant extends Component {
 
@@ -43,8 +43,9 @@ public interface SiteAssistant extends Component {
 
     /**
      * @return the launcher label, or an empty string when unset or invalid (longer than
-     *         {@link #LAUNCHER_LABEL_MAX_LENGTH}, or containing control characters or {@code <}, {@code >}, {@code &}).
-     * @since com.adobe.cq.wcm.core.components.models 12.34.0
+     *         {@link #LAUNCHER_LABEL_MAX_LENGTH}, or containing control characters, Unicode line/paragraph separators, bidi or zero-width format characters, or
+     *         {@code <}, {@code >}, {@code &}).
+     * @since com.adobe.cq.wcm.core.components.models 12.35.0
      */
     @NotNull
     default String getLauncherLabel() {
@@ -53,7 +54,7 @@ public interface SiteAssistant extends Component {
 
     /**
      * @return {@link #POSITION_START} or {@link #POSITION_END} (the default, also used for any other stored value).
-     * @since com.adobe.cq.wcm.core.components.models 12.34.0
+     * @since com.adobe.cq.wcm.core.components.models 12.35.0
      */
     @NotNull
     default String getPosition() {
@@ -62,8 +63,9 @@ public interface SiteAssistant extends Component {
 
     /**
      * @return the greeting, or an empty string when unset or invalid (longer than {@link #GREETING_MAX_LENGTH},
-     *         or containing control characters or {@code <}, {@code >}, {@code &}).
-     * @since com.adobe.cq.wcm.core.components.models 12.34.0
+     *         or containing control characters, Unicode line/paragraph separators, bidi or zero-width format characters, or
+     *         {@code <}, {@code >}, {@code &}).
+     * @since com.adobe.cq.wcm.core.components.models 12.35.0
      */
     @NotNull
     default String getGreeting() {
@@ -73,7 +75,7 @@ public interface SiteAssistant extends Component {
     /**
      * @return the validated same-origin API base path from the site configuration, or an empty string when it is
      *         unconfigured or invalid.
-     * @since com.adobe.cq.wcm.core.components.models 12.34.0
+     * @since com.adobe.cq.wcm.core.components.models 12.35.0
      */
     @NotNull
     default String getApiBase() {
@@ -83,7 +85,7 @@ public interface SiteAssistant extends Component {
     /**
      * @return {@code true} when a valid API base is configured; otherwise the component renders only a static
      *         disabled marker.
-     * @since com.adobe.cq.wcm.core.components.models 12.34.0
+     * @since com.adobe.cq.wcm.core.components.models 12.35.0
      */
     default boolean isEnabled() {
         return false;

@@ -16,7 +16,6 @@
 package com.adobe.cq.wcm.core.components.internal.services.siteassistant;
 
 import java.util.ArrayList;
-import java.util.Collections;
 import java.util.List;
 
 import org.jetbrains.annotations.NotNull;
@@ -24,52 +23,67 @@ import org.osgi.service.component.annotations.Activate;
 import org.osgi.service.component.annotations.Component;
 import org.osgi.service.component.annotations.Modified;
 import org.osgi.service.metatype.annotations.Designate;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 
 @Component(service = SiteAssistantConfigService.class)
 @Designate(ocd = SiteAssistantConfig.class)
 public class SiteAssistantConfigServiceImpl implements SiteAssistantConfigService {
 
-    private volatile String apiBase = "";
-    private volatile boolean siteDefaultEnabled;
-    private volatile List<String> prefixes = Collections.emptyList();
+    private static final Logger LOGGER = LoggerFactory.getLogger(SiteAssistantConfigServiceImpl.class);
+
+    // One immutable snapshot, replaced atomically on (re)configuration; readers take a single consistent view.
+    private volatile SiteAssistantSettings settings = new SiteAssistantSettings("", false, new ArrayList<>());
 
     @Activate
     @Modified
     protected void activate(SiteAssistantConfig config) {
-        apiBase = SiteAssistantSupport.isValidApiBase(config.apiBase()) ? config.apiBase() : "";
-        siteDefaultEnabled = config.siteDefaultEnabled();
+        String apiBase = config.apiBase();
+        if (!SiteAssistantSupport.isValidApiBase(apiBase)) {
+            // property name only: the rejected value is never logged
+            LOGGER.warn("Ignoring invalid configuration property 'apiBase'; the Site Assistant stays disabled");
+            apiBase = "";
+        }
         List<String> valid = new ArrayList<>();
         String[] configured = config.siteDefaultPathPrefixes();
         if (configured != null) {
             for (String prefix : configured) {
                 String normalized = SiteAssistantSupport.normalizePrefix(prefix);
-                if (!normalized.isEmpty() && !valid.contains(normalized)) {
+                if (normalized.isEmpty()) {
+                    LOGGER.warn("Ignoring an invalid entry of configuration property 'siteDefaultPathPrefixes'");
+                } else if (!valid.contains(normalized)) {
                     valid.add(normalized);
                 }
             }
         }
-        prefixes = Collections.unmodifiableList(valid);
+        settings = new SiteAssistantSettings(apiBase, config.siteDefaultEnabled(), valid);
+    }
+
+    @NotNull
+    @Override
+    public SiteAssistantSettings getSettings() {
+        return settings;
     }
 
     @NotNull
     @Override
     public String getApiBase() {
-        return apiBase;
+        return settings.getApiBase();
     }
 
     @Override
     public boolean isSiteDefaultEnabled() {
-        return siteDefaultEnabled;
+        return settings.isSiteDefaultEnabled();
     }
 
     @NotNull
     @Override
     public List<String> getSiteDefaultPathPrefixes() {
-        return prefixes;
+        return settings.getSiteDefaultPathPrefixes();
     }
 
     @Override
     public boolean isSiteDefaultFor(String path) {
-        return siteDefaultEnabled && SiteAssistantSupport.matchesPrefix(path, prefixes);
+        return settings.isSiteDefaultFor(path);
     }
 }
