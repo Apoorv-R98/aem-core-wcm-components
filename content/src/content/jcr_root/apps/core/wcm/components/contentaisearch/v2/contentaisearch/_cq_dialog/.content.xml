@@ -120,6 +120,15 @@
                                         fieldLabel="Placeholder Text"
                                         fieldDescription="Placeholder text for the search input."
                                         name="./placeholder"/>
+                                    <passageEnrichmentEnabled
+                                        jcr:primaryType="nt:unstructured"
+                                        sling:resourceType="granite/ui/components/coral/foundation/form/checkbox"
+                                        text="Garage Week: enrich website result passages (local POC)"
+                                        fieldDescription="Opt-in local experiment. Requires separately configured server-side Azure settings and approved sources; do not enable on public or remote instances."
+                                        name="./passageEnrichmentEnabled"
+                                        checked="{Boolean}false"
+                                        value="{Boolean}true"
+                                        uncheckedValue="{Boolean}false"/>
                                 </items>
                             </column>
                         </items>

@@ -138,6 +138,22 @@
         }
     }
 
+    &__results-loading {
+        margin: 1.25em 0;
+
+        &[hidden] {
+            display: none;
+        }
+    }
+
+    // The component script shows/hides with an inline display value, so the flex layout lives on an inner wrapper.
+    &__results-loading-content {
+        display: flex;
+        align-items: center;
+        gap: .75em;
+        min-height: 3rem;
+    }
+
     &__summary-loading {
         margin: 1.25em 0;
 
@@ -173,7 +189,7 @@
         margin: 1.25em 0;
     }
 
-    &__summary:not([hidden]), &__summary-loading:not([hidden]) {
+    &__summary:not([hidden]), &__summary-loading:not([hidden]), &__results-loading:not([hidden]) {
         animation: cmp-contentaisearch__fade-in 400ms ease-out;
     }
 

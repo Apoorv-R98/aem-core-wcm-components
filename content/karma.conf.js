@@ -30,6 +30,11 @@ module.exports = function(config) {
 
         // list of files / patterns to load in the browser
         files: [
+            {
+                pattern: 'src/content/jcr_root/apps/core/wcm/components/contentaisearch/v2/contentaisearch/clientlibs/site/js/contentaisearch.js',
+                included: false,
+                served: true
+            },
             'test/mocks.js',
             'src/content/jcr_root/apps/core/wcm/components/commons/site/clientlibs/**/js/*.js',
             'src/content/jcr_root/apps/core/wcm/components/image/v3/image/clientlibs/site/**/js/*.js',

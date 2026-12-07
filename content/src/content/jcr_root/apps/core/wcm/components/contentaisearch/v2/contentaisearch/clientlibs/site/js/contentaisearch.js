@@ -23,6 +23,7 @@
     var TAB_RESULTS = "search-results";
     var TAB_AI = "ai-mode";
     var MAX_TOP_UP_REQUESTS = 3;
+    var PASSAGE_CLIENT_TIMEOUT_MS = 20000;
 
     var selectors = {
         self: "[data-" + NS + '-is="' + IS + '"]',
@@ -73,6 +74,16 @@
         // (e.g. data-cmp-data-layer-enabled), not a getAttribute() === "true" string
         // comparison, which would always evaluate to false against real HTL output.
         this._aiSearchModeEnabled = this._element.hasAttribute("data-cmp-ai-search-mode-enabled");
+        var passageFlag = this._element.getAttribute("data-cmp-passage-enrichment-enabled");
+        this._passageEnabled = passageFlag !== null && (passageFlag === "" || passageFlag === "true");
+        this._passageController = null;
+        this._passageRecords = [];
+        this._passageProtected = Object.create(null);
+        this._passageApplied = Object.create(null);
+        this._passageGeneration = 0;
+        this._passagePending = false;
+        this._passageSettled = false;
+        this._resumePassages = false;
         this._resultsLayout = this._element.getAttribute("data-cmp-results-layout") === "list" ? "list" : "card";
         this._currentQuery = "";
         this._allResults = [];
@@ -85,6 +96,24 @@
         this._pendingResultsQuery = null;
         this._pendingGenSearchQuery = null;
         this._activeTab = TAB_RESULTS;
+
+        var component = this;
+        if (this._elements.results) {
+            ["focusin", "pointerdown", "keydown"].forEach(function(eventName) {
+                this._elements.results.addEventListener(eventName, function(event) {
+                    var item = event.target.closest && event.target.closest(selectors.item.self);
+                    if (item) {
+                        item.setAttribute("data-passage-interacted", "true");
+                        var key = JSON.stringify([item.getAttribute("data-passage-result-id"),
+                            item.getAttribute("data-passage-original-url")]);
+                        if (component._passageProtected[key] === undefined) {
+                            component._passageProtected[key] = component._passageApplied[key] || true;
+                            component._saveSearchHistory();
+                        }
+                    }
+                });
+            }, this);
+        }
 
         this._applyLayoutClass();
         this._syncLayoutButtons();
@@ -120,6 +149,13 @@
         if (this._elements.tabAiMode) {
             this._elements.tabAiMode.addEventListener("click", this._onTabAiClick.bind(this));
             this._elements.tabAiMode.addEventListener("keydown", this._onTabKeydown.bind(this));
+        }
+        if (this._passageEnabled) {
+            this._pageHideListener = this._onPassagePageHide.bind(this);
+            this._pageShowListener = this._onPassagePageShow.bind(this);
+            window.addEventListener("pagehide", this._pageHideListener);
+            window.addEventListener("pageshow", this._pageShowListener);
+            this._restoreSearchHistory();
         }
     }
 
@@ -289,6 +325,17 @@
     };
 
     ContentAISearch.prototype._clearResults = function() {
+        this._setResultsLoading(false);
+        if (this._passageController) {
+            this._passageController.abort();
+        }
+        this._passageRecords = [];
+        this._passageProtected = Object.create(null);
+        this._passageApplied = Object.create(null);
+        this._passageGeneration++;
+        this._passagePending = false;
+        this._passageSettled = false;
+        this._resumePassages = false;
         this._currentQuery = "";
         this._allResults = [];
         this._hasMore = false;
@@ -305,6 +352,7 @@
         toggleShow(this._elements.summary, false);
         toggleShow(this._elements.summaryLoading, false);
         toggleShow(this._elements.error, false);
+        this._saveSearchHistory();
     };
 
     ContentAISearch.prototype._setSummaryLoading = function(show) {
@@ -330,10 +378,36 @@
         }, delay);
     };
 
+    ContentAISearch.prototype._setResultsLoading = function(show) {
+        if (!this._elements.resultsLoading) {
+            return;
+        }
+        if (show) {
+            toggleShow(this._elements.resultsSection, false);
+            this._elements.resultsLoading.setAttribute("aria-busy", "true");
+        } else {
+            this._elements.resultsLoading.removeAttribute("aria-busy");
+        }
+        toggleShow(this._elements.resultsLoading, show);
+    };
+
     ContentAISearch.prototype._runResultsSearch = function(query) {
         var self = this;
+        this._setResultsLoading(false);
+        if (this._passageController) {
+            this._passageController.abort();
+        }
+        this._passageRecords = [];
+        this._passageProtected = Object.create(null);
+        this._passageApplied = Object.create(null);
+        this._passageGeneration++;
+        this._passagePending = false;
+        this._passageSettled = false;
+        this._resumePassages = false;
         var requestId = ++this._resultsRequestId;
         this._pendingResultsQuery = query;
+        this._queryScope = this._historyScope();
+        this._saveSearchHistory();
         var url = this._resourcePath + ".search.json?q=" + encodeURIComponent(query);
         this._fetchJson(url)
             .then(function(data) {
@@ -347,15 +421,28 @@
                 self._visibleCount = self._pageSize;
                 return self._topUpResults(requestId, self._pageSize, MAX_TOP_UP_REQUESTS)
                     .then(function() {
-                        if (requestId === self._resultsRequestId) {
-                            self._renderResults();
+                        if (requestId !== self._resultsRequestId) {
+                            return;
                         }
+                        if (!self._passageEnabled) {
+                            self._renderResults();
+                            return;
+                        }
+                        // Hold the whole result set until navigation links are ready, then show it at once.
+                        self._setResultsLoading(true);
+                        return self._enrichPassages(query).then(function() {
+                            if (requestId === self._resultsRequestId) {
+                                self._setResultsLoading(false);
+                                self._renderResults();
+                            }
+                        });
                     });
             })
             .catch(function() {
                 if (requestId !== self._resultsRequestId) {
                     return;
                 }
+                self._setResultsLoading(false);
                 self._allResults = [];
                 self._hasMore = false;
                 self._sourceCursors = {};
@@ -370,6 +457,7 @@
                     return;
                 }
                 self._pendingResultsQuery = null;
+                self._saveSearchHistory();
             });
     };
 
@@ -712,6 +800,8 @@
             }
         }
         if (itemRoot) {
+            itemRoot.setAttribute("data-passage-result-id", item.id || "");
+            itemRoot.setAttribute("data-passage-original-url", url || "");
             itemRoot.classList.toggle("cmp-contentaisearch__item--no-image", !image);
             if (url && this._isSafeUrl(url)) {
                 itemRoot.setAttribute("href", url);
@@ -784,12 +874,270 @@
         // Extra deduplicated results fetched while topping up stay buffered until Load more.
         var visible = this._allResults.slice(0, this._visibleCount || this._allResults.length);
         this._elements.results.innerHTML = this._generateResultItems(visible);
+        this._applyPassageRecords();
         this._elements.results.classList.remove("cmp-contentaisearch__results--refresh");
         void this._elements.results.offsetWidth;
         this._elements.results.classList.add("cmp-contentaisearch__results--refresh");
 
         toggleShow(this._elements.resultsSection, true);
         toggleShow(this._elements.loadMore, this._hasMore || visible.length < this._allResults.length);
+        this._saveSearchHistory();
+    };
+
+    ContentAISearch.prototype._historyScope = function() {
+        return JSON.stringify([this._resourcePath, this._element.getAttribute("data-cmp-content-source"),
+            this._element.getAttribute("data-cmp-passage-enrichment-enabled")]);
+    };
+
+    ContentAISearch.prototype._saveSearchHistory = function() {
+        if (!this._passageEnabled || !this._element.isConnected || !this._resourcePath) {
+            return;
+        }
+        try {
+            var ready = this._pendingResultsQuery === null;
+            var snapshot = {
+                version: 1,
+                scope: this._queryScope || this._historyScope(),
+                capturedAt: Date.now(),
+                query: this._currentQuery,
+                layout: this._resultsLayout,
+                ready: ready,
+                results: ready ? this._allResults : [],
+                records: ready ? this._passageRecords : [],
+                protectedRecords: ready ? this._passageProtected : {},
+                hasMore: this._hasMore,
+                cursors: this._sourceCursors,
+                visibleCount: this._visibleCount,
+                pageSize: this._pageSize,
+                needsEnrichment: this._passagePending || this._resumePassages,
+                enriched: this._passageSettled
+            };
+            // Entry-local state only: no URL query, storage API, service configuration or credentials.
+            // Bound storage; a large entry retains only the query and is re-searched on cold return.
+            if (snapshot.results.length > 100 || JSON.stringify(snapshot).length > 200000) {
+                snapshot.results = [];
+                snapshot.records = [];
+                snapshot.protectedRecords = {};
+                snapshot.cursors = {};
+                snapshot.ready = false;
+            }
+            var current = history.state;
+            var state = current && typeof current === "object" && !Array.isArray(current) ? Object.assign({}, current) : {};
+            var entries = Object.assign({}, state.cmpPassageSearch || {});
+            entries[this._resourcePath] = snapshot;
+            state.cmpPassageSearch = entries;
+            history.replaceState(state, "");
+        } catch (e) {
+            // Browser history can be unavailable or full; normal search must not depend on it.
+        }
+    };
+
+    ContentAISearch.prototype._restoreSearchHistory = function() {
+        var saved;
+        try {
+            saved = history.state && history.state.cmpPassageSearch && history.state.cmpPassageSearch[this._resourcePath];
+            if (!saved || saved.version !== 1 || saved.scope !== this._historyScope() ||
+                    typeof saved.query !== "string" || !saved.query || saved.query.length > 512 ||
+                    !Number.isFinite(saved.capturedAt) || Date.now() - saved.capturedAt > 300000 ||
+                    saved.capturedAt > Date.now() || !Array.isArray(saved.results) || saved.results.length > 100 ||
+                    !Array.isArray(saved.records) || saved.records.length > 3 || JSON.stringify(saved).length > 200000) {
+                return;
+            }
+            if (!saved.results.every(function(item) {
+                return item && typeof item === "object" && typeof item.id === "string" && item.data && typeof item.data === "object";
+            })) {
+                return;
+            }
+        } catch (e) {
+            return;
+        }
+        this._currentQuery = saved.query;
+        this._queryScope = saved.scope;
+        this._elements.input.value = saved.query;
+        this._syncClearButton();
+        this._resultsLayout = saved.layout === "list" ? "list" : "card";
+        this._applyLayoutClass();
+        this._syncLayoutButtons();
+        // Results whose navigation links never finished processing are searched again rather than shown half-ready.
+        if (!saved.ready || saved.enriched !== true) {
+            this._runResultsSearch(saved.query);
+            return;
+        }
+        this._allResults = saved.results;
+        this._passageRecords = saved.records;
+        this._passageProtected = saved.protectedRecords && typeof saved.protectedRecords === "object"
+            ? saved.protectedRecords : Object.create(null);
+        this._hasMore = saved.hasMore === true;
+        this._sourceCursors = saved.cursors && typeof saved.cursors === "object" ? saved.cursors : {};
+        this._pageSize = Number.isInteger(saved.pageSize) && saved.pageSize > 0 ? Math.min(saved.pageSize, 100) : 10;
+        this._visibleCount = Number.isInteger(saved.visibleCount) && saved.visibleCount > 0
+            ? Math.min(saved.visibleCount, saved.results.length) : saved.results.length;
+        this._renderResults();
+        if (saved.needsEnrichment) {
+            this._enrichPassages(saved.query);
+        }
+    };
+
+    ContentAISearch.prototype._detachPassageListeners = function() {
+        window.removeEventListener("pagehide", this._pageHideListener);
+        window.removeEventListener("pageshow", this._pageShowListener);
+    };
+
+    ContentAISearch.prototype._onPassagePageHide = function() {
+        if (!this._element.isConnected) {
+            this._detachPassageListeners();
+            return;
+        }
+        this._resumePassages = this._passagePending;
+        this._saveSearchHistory();
+        if (this._passageController) {
+            this._passageController.abort();
+        }
+        this._passagePending = false;
+        this._passageGeneration++;
+    };
+
+    ContentAISearch.prototype._onPassagePageShow = function(event) {
+        if (!this._element.isConnected) {
+            this._detachPassageListeners();
+            return;
+        }
+        if (!event.persisted) {
+            return;
+        }
+        // BFCache retains accepted DOM links; do not rebuild them or rerun completed model calls.
+        // Any in-flight pagination/search callbacks belong to the document we left.
+        this._resultsRequestId++;
+        if (this._elements.loadMore) {
+            this._elements.loadMore.disabled = false;
+        }
+        if (this._pendingResultsQuery !== null) {
+            this._pendingResultsQuery = null;
+            this._runResultsSearch(this._currentQuery);
+        } else if (this._resumePassages && this._currentQuery) {
+            this._resumePassages = false;
+            this._enrichPassages(this._currentQuery);
+        }
+    };
+
+    ContentAISearch.prototype._enrichPassages = function(query) {
+        if (!this._passageEnabled || typeof AbortController === "undefined") {
+            return Promise.resolve();
+        }
+        var self = this;
+        var selected = this._allResults.slice(0, Math.min(3, this._visibleCount || this._allResults.length));
+        var ids = selected.map(function(item) {
+            return item.id;
+        }).filter(function(id) {
+            return typeof id === "string" && id.length > 0 && id.length <= 256;
+        });
+        if (!ids.length) {
+            return Promise.resolve();
+        }
+        var controller = new AbortController();
+        var timer = setTimeout(function() {
+            controller.abort();
+        }, PASSAGE_CLIENT_TIMEOUT_MS);
+        var generation = this._passageGeneration;
+        this._passageController = controller;
+        this._passagePending = true;
+        this._resumePassages = false;
+        this._saveSearchHistory();
+        var source = this._element.getAttribute("data-cmp-content-source");
+        var url = this._resourcePath + ".passages.json?q=" + encodeURIComponent(query) +
+            "&resultIds=" + encodeURIComponent(JSON.stringify(ids));
+        return fetch(url, { credentials: "same-origin", cache: "no-store", signal: controller.signal })
+            .then(function(response) {
+                if (!response.ok) {
+                    throw new Error("Passage enrichment unavailable");
+                }
+                return response.json();
+            })
+            .then(function(data) {
+                if (controller.signal.aborted || generation !== self._passageGeneration ||
+                        query !== self._currentQuery || source !== self._element.getAttribute("data-cmp-content-source") ||
+                        !self._element.isConnected) {
+                    return;
+                }
+                self._passageRecords = (Array.isArray(data.results) ? data.results : []).slice(0, 3);
+                self._passagePending = false;
+                self._passageSettled = true;
+                self._applyPassageRecords();
+                self._saveSearchHistory();
+            })
+            .catch(function() {
+                // Search and ordinary links remain usable; do not log fetched quotations or URLs.
+                if (self._passageController === controller && generation === self._passageGeneration) {
+                    self._passagePending = false;
+                    self._saveSearchHistory();
+                }
+            })
+            .then(function() {
+                clearTimeout(timer);
+            });
+    };
+
+    ContentAISearch.prototype._applyPassageRecords = function() {
+        var self = this;
+        if (!this._elements.results || !this._passageRecords.length) {
+            return;
+        }
+        var cards = this._elements.results.querySelectorAll(selectors.item.self);
+        this._passageRecords.forEach(function(record) {
+            if (!record || typeof record.id !== "string" || typeof record.snippet !== "string" ||
+                    Array.from(record.snippet).length > 400) {
+                return;
+            }
+            for (var i = 0; i < cards.length; i++) {
+                var card = cards[i];
+                var protectionKey = JSON.stringify([card.getAttribute("data-passage-result-id"),
+                    card.getAttribute("data-passage-original-url")]);
+                if (record.id !== card.getAttribute("data-passage-result-id") ||
+                        self._passageProtected[protectionKey] === true || card.hasAttribute("data-passage-interacted") ||
+                        card.contains(document.activeElement)) {
+                    continue;
+                }
+                // Interaction freezes the current navigation, not necessarily the original page URL.
+                var accepted = self._passageProtected[protectionKey] || record;
+                if (!accepted || accepted.id !== record.id || typeof accepted.snippet !== "string" ||
+                        Array.from(accepted.snippet).length > 400 || typeof accepted.passageUrl !== "string" ||
+                        accepted.passageUrl.length > 2048) {
+                    continue;
+                }
+                try {
+                    var original = new URL(card.getAttribute("data-passage-original-url"));
+                    var returnedOriginal = new URL(accepted.originalUrl);
+                    var target = new URL(accepted.passageUrl);
+                    var fragment = target.hash;
+                    original.hash = "";
+                    returnedOriginal.hash = "";
+                    target.hash = "";
+                    if (original.protocol !== "https:" || original.username || original.password ||
+                            original.href !== returnedOriginal.href || original.href !== target.href ||
+                            fragment.indexOf("#:~:text=") !== 0) {
+                        continue;
+                    }
+                    var description = card.querySelector(selectors.item.description);
+                    if (!description || !self._isSafeUrl(accepted.passageUrl)) {
+                        continue;
+                    }
+                    description.textContent = accepted.snippet;
+                    description.removeAttribute("hidden");
+                    card.setAttribute("href", accepted.passageUrl);
+                    self._passageApplied[protectionKey] = accepted;
+                    var parent = card.parentNode;
+                    if (!parent.querySelector(".cmp-contentaisearch__original-source")) {
+                        var alternative = document.createElement("a");
+                        alternative.className = "cmp-contentaisearch__original-source";
+                        alternative.href = original.href;
+                        alternative.textContent = "Open original page";
+                        parent.appendChild(alternative);
+                    }
+                } catch (e) {
+                    // Missing or mismatched source identity leaves this card unchanged.
+                }
+            }
+        });
     };
 
     ContentAISearch.prototype._renderSummary = function(data, requestId) {

@@ -20,6 +20,7 @@
          data-cmp-is="contentaisearch"
          data-cmp-content-source="${search.primaryContentSource}"
          data-cmp-ai-search-mode-enabled="${search.aiSearchModeEnabled}"
+         data-cmp-passage-enrichment-enabled="${properties.passageEnrichmentEnabled}"
          data-cmp-gensearch-error-retry-visible="${search.genSearchErrorRetryVisible}"
          data-cmp-results-layout="${search.resultsLayout}"
          data-cmp-resource-path="${resource.path}">
@@ -82,6 +83,12 @@
 
         <div class="cmp-contentaisearch__panel" role="tabpanel" id="${search.id}-panel-results"
              aria-labelledby="${search.id}-tab-results" data-cmp-hook-contentaisearch="panelSearchResults">
+            <div class="cmp-contentaisearch__results-loading" data-cmp-hook-contentaisearch="resultsLoading" hidden="hidden" role="status" aria-live="polite">
+                <div class="cmp-contentaisearch__results-loading-content">
+                    <span class="cmp-contentaisearch__summary-loading-indicator" aria-hidden="true"></span>
+                    <p class="cmp-contentaisearch__summary-loading-text">${'Loading results...' @ i18n}</p>
+                </div>
+            </div>
             <div class="cmp-contentaisearch__results-section" data-cmp-hook-contentaisearch="resultsSection" hidden="hidden">
                 <div class="cmp-contentaisearch__results-toolbar">
                     <fieldset class="cmp-contentaisearch__layout-toggle">
@@ -123,6 +130,12 @@
     </sly>
 
     <sly data-sly-test="${!search.aiSearchModeEnabled}">
+        <div class="cmp-contentaisearch__results-loading" data-cmp-hook-contentaisearch="resultsLoading" hidden="hidden" role="status" aria-live="polite">
+            <div class="cmp-contentaisearch__results-loading-content">
+                <span class="cmp-contentaisearch__summary-loading-indicator" aria-hidden="true"></span>
+                <p class="cmp-contentaisearch__summary-loading-text">${'Loading results...' @ i18n}</p>
+            </div>
+        </div>
         <div class="cmp-contentaisearch__results-section" data-cmp-hook-contentaisearch="resultsSection" hidden="hidden">
             <div class="cmp-contentaisearch__results-toolbar">
                 <fieldset class="cmp-contentaisearch__layout-toggle">
