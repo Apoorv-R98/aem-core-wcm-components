@@ -5,3 +5,4 @@
 /test
 /coverage
 karma.conf.js
+/src/content/jcr_root/apps/core/wcm/components/siteassistant/v1/siteassistant/clientlibs/site/js/assistant.iife.js

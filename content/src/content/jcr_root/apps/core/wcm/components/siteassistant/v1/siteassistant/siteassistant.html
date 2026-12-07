@@ -1,0 +1,31 @@
+<!--/*~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+  ~ Copyright 2026 Adobe
+  ~
+  ~ Licensed under the Apache License, Version 2.0 (the "License");
+  ~ you may not use this file except in compliance with the License.
+  ~ You may obtain a copy of the License at
+  ~
+  ~     http://www.apache.org/licenses/LICENSE-2.0
+  ~
+  ~ Unless required by applicable law or agreed to in writing, software
+  ~ distributed under the License is distributed on an "AS IS" BASIS,
+  ~ WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+  ~ See the License for the specific language governing permissions and
+  ~ limitations under the License.
+  ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~*/-->
+<sly data-sly-use.assistant="com.adobe.cq.wcm.core.components.models.SiteAssistant"
+     data-sly-set.authoring="${wcmmode.edit || wcmmode.design}"></sly>
+<sly data-sly-test="${authoring}"
+     data-sly-use.placeholderTemplate="core/wcm/components/commons/v1/templates.html"
+     data-sly-call="${placeholderTemplate.placeholder @ isEmpty=true, classAppend='cmp-siteassistant'}"></sly>
+<sly data-sly-test="${!authoring}">
+    <sly data-sly-test="${assistant.enabled}">
+        <site-assistant api-base="${assistant.apiBase}"
+                        launcher-label="${assistant.launcherLabel}"
+                        position="${assistant.position}"
+                        greeting="${assistant.greeting}"></site-assistant>
+        <sly data-sly-use.clientlib="/libs/granite/sightly/templates/clientlib.html"
+             data-sly-call="${clientlib.js @ categories='core.wcm.components.siteassistant.v1'}"></sly>
+    </sly>
+    <div data-sly-test="${!assistant.enabled}" class="cmp-siteassistant--disabled" hidden></div>
+</sly>

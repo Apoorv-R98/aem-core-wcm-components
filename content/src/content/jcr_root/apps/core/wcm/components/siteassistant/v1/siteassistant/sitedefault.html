@@ -1,0 +1,35 @@
+<!--/*~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+  ~ Copyright 2026 Adobe
+  ~
+  ~ Licensed under the Apache License, Version 2.0 (the "License");
+  ~ you may not use this file except in compliance with the License.
+  ~ You may obtain a copy of the License at
+  ~
+  ~     http://www.apache.org/licenses/LICENSE-2.0
+  ~
+  ~ Unless required by applicable law or agreed to in writing, software
+  ~ distributed under the License is distributed on an "AS IS" BASIS,
+  ~ WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+  ~ See the License for the specific language governing permissions and
+  ~ limitations under the License.
+  ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~*/-->
+<!--/*
+    Site-level default for the Site Assistant. Include ONCE in the page footer (after the page body), for example in the
+    footer script of the site's page component:
+
+        <sly data-sly-include="/apps/core/wcm/components/siteassistant/v1/siteassistant/sitedefault.html"></sly>
+
+    It renders nothing unless the OSGi site configuration (SiteAssistantConfig) enables siteDefaultEnabled, the current
+    page lies under one of siteDefaultPathPrefixes (matched on a path segment boundary), and apiBase is valid. A
+    Site Assistant component instance already on the page wins: the widget mounts at most once, never in the editor,
+    design or preview modes.
+*/-->
+<sly data-sly-use.siteDefault="com.adobe.cq.wcm.core.components.models.SiteAssistantSiteDefault"
+     data-sly-test="${siteDefault.active && !wcmmode.edit && !wcmmode.design && !wcmmode.preview}">
+    <script>window.SITE_ASSISTANT_CONFIG = {pathPrefixes: [], apiBase: "${siteDefault.apiBase @ context='scriptString'}"};</script>
+    <sly data-sly-list.prefix="${siteDefault.pathPrefixes}">
+        <script>window.SITE_ASSISTANT_CONFIG.pathPrefixes.push("${prefix @ context='scriptString'}");</script>
+    </sly>
+    <sly data-sly-use.clientlib="/libs/granite/sightly/templates/clientlib.html"
+         data-sly-call="${clientlib.js @ categories='core.wcm.components.siteassistant.v1'}"></sly>
+</sly>

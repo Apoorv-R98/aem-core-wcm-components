@@ -1,0 +1,67 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!--~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+  ~ Copyright 2026 Adobe
+  ~
+  ~ Licensed under the Apache License, Version 2.0 (the "License");
+  ~ you may not use this file except in compliance with the License.
+  ~ You may obtain a copy of the License at
+  ~
+  ~     http://www.apache.org/licenses/LICENSE-2.0
+  ~
+  ~ Unless required by applicable law or agreed to in writing, software
+  ~ distributed under the License is distributed on an "AS IS" BASIS,
+  ~ WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+  ~ See the License for the specific language governing permissions and
+  ~ limitations under the License.
+  ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~-->
+<jcr:root xmlns:sling="http://sling.apache.org/jcr/sling/1.0" xmlns:granite="http://www.adobe.com/jcr/granite/1.0"
+    xmlns:cq="http://www.day.com/jcr/cq/1.0" xmlns:jcr="http://www.jcp.org/jcr/1.0" xmlns:nt="http://www.jcp.org/jcr/nt/1.0"
+    jcr:primaryType="nt:unstructured"
+    jcr:title="Site Assistant"
+    sling:resourceType="cq/gui/components/authoring/dialog">
+    <content
+        jcr:primaryType="nt:unstructured"
+        sling:resourceType="granite/ui/components/coral/foundation/container">
+        <items jcr:primaryType="nt:unstructured">
+            <column
+                jcr:primaryType="nt:unstructured"
+                sling:resourceType="granite/ui/components/coral/foundation/container">
+                <items jcr:primaryType="nt:unstructured">
+                    <launcherLabel
+                        jcr:primaryType="nt:unstructured"
+                        sling:resourceType="granite/ui/components/coral/foundation/form/textfield"
+                        fieldLabel="Launcher Label"
+                        fieldDescription="Text of the launcher button. Up to 40 characters; the characters &lt; &gt; &amp; and control characters are not allowed (such a value is ignored). Leave empty for the default."
+                        maxlength="{Long}40"
+                        name="./launcherLabel"/>
+                    <position
+                        jcr:primaryType="nt:unstructured"
+                        sling:resourceType="granite/ui/components/coral/foundation/form/select"
+                        fieldLabel="Position"
+                        fieldDescription="Which side of the page the launcher is anchored to."
+                        name="./position"
+                        value="end">
+                        <items jcr:primaryType="nt:unstructured">
+                            <end
+                                jcr:primaryType="nt:unstructured"
+                                text="End (right)"
+                                value="end"/>
+                            <start
+                                jcr:primaryType="nt:unstructured"
+                                text="Start (left)"
+                                value="start"/>
+                        </items>
+                    </position>
+                    <greeting
+                        jcr:primaryType="nt:unstructured"
+                        sling:resourceType="granite/ui/components/coral/foundation/form/textarea"
+                        fieldLabel="Greeting"
+                        fieldDescription="Opening message shown in the panel. Up to 280 characters; the characters &lt; &gt; &amp; and control characters (including line breaks) are not allowed (such a value is ignored). Leave empty for the default."
+                        maxlength="{Long}280"
+                        name="./greeting"
+                        rows="{Long}3"/>
+                </items>
+            </column>
+        </items>
+    </content>
+</jcr:root>
