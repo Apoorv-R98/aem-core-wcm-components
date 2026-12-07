@@ -15,42 +15,45 @@
  ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~*/
 package com.adobe.cq.wcm.core.components.models;
 
+import java.io.InputStream;
 import java.nio.charset.StandardCharsets;
-import java.nio.file.Files;
-import java.nio.file.Path;
-import java.nio.file.Paths;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 
+import org.apache.commons.io.IOUtils;
 import org.junit.jupiter.api.Test;
 
-import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 /**
  * The released baseline is 2.34.0 with models package 12.34.0; adding the exported SiteAssistant interfaces is a
- * minor change, so the package version must be at least 12.35.0 and the new interfaces must say so in {@code @since}.
- * The OSGi {@code @Version} annotation has CLASS retention, so the source text is checked.
+ * minor change, so the package version must be at least 12.35.0. The OSGi annotations have CLASS retention, so the
+ * compiled class files are inspected (no source or module-relative paths).
  */
 class SiteAssistantApiVersionTest {
 
-    private static final Path MODELS = Paths.get("src/main/java/com/adobe/cq/wcm/core/components/models");
-
-    @Test
-    void packageVersionIsBumpedPastTheReleasedBaseline() throws Exception {
-        String source = new String(Files.readAllBytes(MODELS.resolve("package-info.java")), StandardCharsets.UTF_8);
-        Matcher matcher = Pattern.compile("@Version\\(\"(\\d+)\\.(\\d+)\\.(\\d+)\"\\)").matcher(source);
-        assertTrue(matcher.find());
-        assertEquals(12, Integer.parseInt(matcher.group(1)));
-        assertTrue(Integer.parseInt(matcher.group(2)) >= 35, "models package must be >= 12.35.0, was " + matcher.group());
+    private static String classText(Class<?> type, String name) throws Exception {
+        try (InputStream in = type.getResourceAsStream(name)) {
+            return new String(IOUtils.toByteArray(in), StandardCharsets.ISO_8859_1);
+        }
     }
 
     @Test
-    void newInterfacesAreSinceTheBumpedVersion() throws Exception {
-        for (String file : new String[] {"SiteAssistant.java", "SiteAssistantSiteDefault.java"}) {
-            String source = new String(Files.readAllBytes(MODELS.resolve(file)), StandardCharsets.UTF_8);
-            assertTrue(source.contains("@since com.adobe.cq.wcm.core.components.models 12.35.0"), file);
-            assertTrue(!source.contains("@since com.adobe.cq.wcm.core.components.models 12.34.0"), file);
+    void packageVersionIsAtLeastTheFirstReleaseWithTheSiteAssistantApi() throws Exception {
+        String text = classText(SiteAssistant.class, "package-info.class");
+        assertTrue(text.contains("Lorg/osgi/annotation/versioning/Version;"));
+        Matcher matcher = Pattern.compile("(\\d+)\\.(\\d+)\\.(\\d+)").matcher(text);
+        assertTrue(matcher.find(), "no @Version value found");
+        int major = Integer.parseInt(matcher.group(1));
+        int minor = Integer.parseInt(matcher.group(2));
+        assertTrue(major > 12 || (major == 12 && minor >= 35), "models package must be >= 12.35.0, was " + matcher.group());
+    }
+
+    @Test
+    void publicInterfacesAreConsumerTypes() throws Exception {
+        for (Class<?> type : new Class<?>[] {SiteAssistant.class, SiteAssistantSiteDefault.class}) {
+            assertTrue(classText(type, type.getSimpleName() + ".class").contains("Lorg/osgi/annotation/versioning/ConsumerType;"),
+                type.getSimpleName() + " must be a @ConsumerType");
         }
     }
 }

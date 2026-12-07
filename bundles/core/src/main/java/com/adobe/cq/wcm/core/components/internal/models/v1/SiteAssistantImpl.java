@@ -86,10 +86,4 @@ public class SiteAssistantImpl extends AbstractComponentImpl implements SiteAssi
     public boolean isEnabled() {
         return !getApiBase().isEmpty();
     }
-
-    @NotNull
-    @Override
-    public String getExportedType() {
-        return RESOURCE_TYPE;
-    }
 }

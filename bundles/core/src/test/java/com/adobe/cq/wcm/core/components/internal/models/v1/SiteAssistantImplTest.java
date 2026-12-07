@@ -79,6 +79,16 @@ class SiteAssistantImplTest {
     }
 
     @Test
+    void exportedTypeFollowsTheProxyResourceType() {
+        context.create().resource("/apps/my/proxy/siteassistant", "sling:resourceSuperType", RT);
+        context.create().resource(CONTENT_ROOT + "/proxied", "sling:resourceType", "my/proxy/siteassistant");
+        context.currentResource(CONTENT_ROOT + "/proxied");
+        SiteAssistant assistant = context.request().adaptTo(SiteAssistant.class);
+        assertNotNull(assistant);
+        assertEquals("my/proxy/siteassistant", assistant.getExportedType());
+    }
+
+    @Test
     void validDisplayProperties() {
         SiteAssistant assistant = model("valid", "launcherLabel", "Ask us", "position", "start", "greeting", "Hello, how can I help?");
         assertEquals("Ask us", assistant.getLauncherLabel());

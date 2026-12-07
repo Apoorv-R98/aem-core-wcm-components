@@ -16,6 +16,7 @@
 package com.adobe.cq.wcm.core.components.models;
 
 import org.jetbrains.annotations.NotNull;
+import org.osgi.annotation.versioning.ConsumerType;
 
 /**
  * Defines the {@code SiteAssistant} Sling Model used for the
@@ -26,6 +27,7 @@ import org.jetbrains.annotations.NotNull;
  *
  * @since com.adobe.cq.wcm.core.components.models 12.35.0
  */
+@ConsumerType
 public interface SiteAssistant extends Component {
 
     String PN_LAUNCHER_LABEL = "launcherLabel";

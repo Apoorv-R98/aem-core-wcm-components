@@ -16,6 +16,7 @@
 package com.adobe.cq.wcm.core.components.models;
 
 import org.jetbrains.annotations.NotNull;
+import org.osgi.annotation.versioning.ConsumerType;
 
 /**
  * Use-object of the {@code sitedefault.html} script of the Site Assistant component: decides whether the site-level
@@ -23,6 +24,7 @@ import org.jetbrains.annotations.NotNull;
  *
  * @since com.adobe.cq.wcm.core.components.models 12.35.0
  */
+@ConsumerType
 public interface SiteAssistantSiteDefault {
 
     /**

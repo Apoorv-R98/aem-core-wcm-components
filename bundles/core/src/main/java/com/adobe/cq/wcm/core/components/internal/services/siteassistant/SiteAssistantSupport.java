@@ -80,11 +80,6 @@ public final class SiteAssistantSupport {
     }
 
     /**
-     * @param prefix a configured path prefix
-     * @return the prefix without trailing slashes, or an empty string when it is not a valid absolute content path
-     *         prefix
-     */
-    /**
      * Validates the request's own public URI path before it is emitted to the browser as the mount prefix.
      *
      * @param path the raw request URI path (no query)
@@ -96,6 +91,12 @@ public final class SiteAssistantSupport {
         return isValidApiBase(path) ? path : "";
     }
 
+    /**
+     * @param prefix a configured path prefix
+     * @return the prefix without trailing slashes, or an empty string when it is not a valid absolute content path
+     *         prefix
+     */
+    @NotNull
     public static String normalizePrefix(String prefix) {
         if (prefix == null) {
             return "";

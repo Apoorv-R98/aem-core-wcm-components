@@ -36,7 +36,7 @@ A value that is too long, or contains a control character, a Unicode line/paragr
 ```html
 <site-assistant api-base="/api/v1/conversations" launcher-label="Ask us" position="end" greeting="Hello"></site-assistant>
 ```
-Attributes are only present when valid and set. When `apiBase` is unconfigured or invalid, only `<div class="cmp-siteassistant--disabled" hidden></div>` is rendered and no script is included. In the editor (`wcmmode` edit or design) an author placeholder is shown and the widget is not rendered.
+Attributes are only present when valid and set. When `apiBase` is unconfigured or invalid, only `<div class="cmp-siteassistant--disabled" hidden></div>` is rendered and no script is included. In edit, design and preview mode the live element is never rendered; the author placeholder is requested (the shared placeholder template draws it in edit and preview) and the widget is not rendered.
 
 ### OSGi configuration: `SiteAssistantConfig`
 Factory-less configuration PID `com.adobe.cq.wcm.core.components.internal.services.siteassistant.SiteAssistantConfigServiceImpl` (runmode specific):
@@ -66,7 +66,7 @@ followed by the clientlib. `pathPrefixes` holds exactly ONE entry: the request's
 
 TODO(production): publish URL mapping is handled by emitting the request path; vanity URLs and dispatcher rewrites must be verified on a real dispatcher setup (the local integration verifies on author only).
 
-`sitedefault.html` emits inline `<script>` blocks. A strict Content Security Policy would block them; Task 12 must verify on the instance, and production needs a nonce or an external config file.
+`sitedefault.html` emits inline `<script>` blocks. A strict Content Security Policy would block them; verify this on the instance, and production needs a nonce or an external config file.
 
 ### Authoring modes
 | wcmmode | `siteassistant.html` (component instance) | `sitedefault.html` (site default) |
@@ -81,7 +81,7 @@ Why they differ: a `<site-assistant>` element that is present in the DOM upgrade
 ### OSGi configuration notes
 The PID is the class name `com.adobe.cq.wcm.core.components.internal.services.siteassistant.SiteAssistantConfigServiceImpl`. An invalid `apiBase` or `siteDefaultPathPrefixes` entry is ignored and logged at WARN with the property name only (never the value). No `ui.config` runmode files were added; the local author gets its OSGi configuration at install time. TODO(production): the production design places runmode configs under `ui.config`; add them there.
 
-### Verification on a real instance (Task 12/13)
+### Verification on a real instance
 Not covered by the unit tests (HTL is only compile-checked). Verify on the instance:
 1. Rendered attributes with a hostile dialog value (e.g. `"><img src=x onerror=alert(1)>`, `&`, line separators): the value is dropped or attribute-escaped, no markup breaks out.
 2. Instance: placeholder in edit, design and preview, no live element or script in those modes. Site default in the Sites editor: the config script and clientlib are present in the editor frame but NO `<site-assistant>` element is mounted (iframe, `/editor.html` and cookie guards); the same page opened directly (no `wcmmode`, author default EDIT) mounts the widget.
