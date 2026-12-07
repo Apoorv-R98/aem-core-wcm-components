@@ -69,14 +69,14 @@ TODO(production): publish URL mapping is handled by emitting the request path; v
 `sitedefault.html` emits inline `<script>` blocks. A strict Content Security Policy would block them; Task 12 must verify on the instance, and production needs a nonce or an external config file.
 
 ### Authoring modes
-| wcmmode | `siteassistant.html` | `sitedefault.html` |
+| wcmmode | `siteassistant.html` (component instance) | `sitedefault.html` (site default) |
 |---|---|---|
-| edit | author placeholder only, no element, no script | nothing |
-| design | no element, no script (the shared placeholder template draws nothing in design) | nothing |
-| preview | no element, no script (the placeholder template shows its placeholder) | nothing |
+| edit | author placeholder only, no element, no script | config script + clientlib emitted; the loader decides |
+| design | no element, no script (the shared placeholder template draws nothing in design) | config script + clientlib emitted; the loader decides |
+| preview | no element, no script (the placeholder template shows its placeholder) | config script + clientlib emitted; the loader decides |
 | disabled / publish | element + clientlib (or the disabled marker when `apiBase` is invalid) | emitted when active |
 
-This matches the loader's edit modes (`edit`, `design`, `preview`).
+Why they differ: a `<site-assistant>` element that is present in the DOM upgrades and renders itself regardless of the loader, so the component instance must not output the element while authoring. The site default outputs no element at all: it emits only the config and the clientlib, and the widget loader (bundled in the clientlib) creates the element itself, and only after its guards pass. The loader does not mount when `window.top !== window` (the Sites editor content frame is an iframe), when the path starts with `/editor.html`, or when `wcmmode` is `edit`, `design` or `preview` in the query string or the `wcmmode` cookie (the editor sets the cookie); it mounts at most once. AEM author renders WCM mode EDIT by default for a direct page view without `wcmmode`, so the server must not suppress the site default in edit mode: the default author view mounts the widget through the site default (and `?wcmmode=disabled` does too), while a component instance shows only its placeholder in edit mode and the widget in disabled/publish.
 
 ### OSGi configuration notes
 The PID is the class name `com.adobe.cq.wcm.core.components.internal.services.siteassistant.SiteAssistantConfigServiceImpl`. An invalid `apiBase` or `siteDefaultPathPrefixes` entry is ignored and logged at WARN with the property name only (never the value). No `ui.config` runmode files were added; the local author gets its OSGi configuration at install time. TODO(production): the production design places runmode configs under `ui.config`; add them there.
@@ -84,7 +84,7 @@ The PID is the class name `com.adobe.cq.wcm.core.components.internal.services.si
 ### Verification on a real instance (Task 12/13)
 Not covered by the unit tests (HTL is only compile-checked). Verify on the instance:
 1. Rendered attributes with a hostile dialog value (e.g. `"><img src=x onerror=alert(1)>`, `&`, line separators): the value is dropped or attribute-escaped, no markup breaks out.
-2. Placeholder in edit, design and preview; no live element or script in those modes.
+2. Instance: placeholder in edit, design and preview, no live element or script in those modes. Site default in the Sites editor: the config script and clientlib are present in the editor frame but NO `<site-assistant>` element is mounted (iframe, `/editor.html` and cookie guards); the same page opened directly (no `wcmmode`, author default EDIT) mounts the widget.
 3. Invalid `apiBase`: only `<div class="cmp-siteassistant--disabled" hidden>` and no script or clientlib.
 4. The `window.SITE_ASSISTANT_CONFIG` output (one prefix equal to the request path, no configured prefixes) and that its script comes before the clientlib script.
 5. Mount-once with a component instance plus the site default on the same page.

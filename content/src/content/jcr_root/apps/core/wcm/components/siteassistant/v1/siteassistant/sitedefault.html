@@ -25,11 +25,15 @@
     request's own public path as the single mount prefix (the value window.location.pathname will have), never the
     configured content prefixes. Emits inline scripts (a strict CSP needs a nonce or an external config file).
     TODO(production): verify vanity URLs and dispatcher rewrites on a real dispatcher setup. A
-    Site Assistant component instance already on the page wins: the widget mounts at most once, never in the editor,
-    design or preview modes.
+    Site Assistant component instance already on the page wins: the widget mounts at most once.
+    It emits in ALL WCM modes on purpose (AEM author renders edit mode by default, and the default author view must
+    show the widget). The widget loader in the clientlib decides client side: it creates the element itself and
+    refuses to mount in the editor (iframe, /editor.html, wcmmode edit/design/preview in the query or cookie).
+    The component INSTANCE (siteassistant.html) differs: a <site-assistant> element present in the DOM renders itself
+    regardless of the loader, so in edit/design/preview the instance renders only the author placeholder.
 */-->
 <sly data-sly-use.siteDefault="com.adobe.cq.wcm.core.components.models.SiteAssistantSiteDefault"
-     data-sly-test="${siteDefault.active && siteDefault.mountPath && !wcmmode.edit && !wcmmode.design && !wcmmode.preview}">
+     data-sly-test="${siteDefault.active && siteDefault.mountPath}">
     <script>window.SITE_ASSISTANT_CONFIG = {pathPrefixes: ["${siteDefault.mountPath @ context='scriptString'}"], apiBase: "${siteDefault.apiBase @ context='scriptString'}"};</script>
     <sly data-sly-use.clientlib="/libs/granite/sightly/templates/clientlib.html"
          data-sly-call="${clientlib.js @ categories='core.wcm.components.siteassistant.v1'}"></sly>
