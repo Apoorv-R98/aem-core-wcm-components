@@ -22,6 +22,11 @@ Floating launcher and chat panel for the Site Assistant service. The component r
 ### Use Object
 The component uses the `com.adobe.cq.wcm.core.components.models.SiteAssistant` Sling model. `sitedefault.html` uses `com.adobe.cq.wcm.core.components.models.SiteAssistantSiteDefault`.
 
+### Conversation history and continuation
+The widget opens on a Conversations screen. Conversation history is kept in the visitor's browser (`localStorage`, not on the server) for up to 24 hours. An overflow menu offers Expand window, Download transcript and Clear history. A visitor can "Continue this conversation" through a server-signed carry token that holds topics, preferences and a short summary; transcripts are never stored by the service or sent to the model.
+The service contract gains optional fields: `carry` (the signed token returned with a turn), `summaryPending` (the summary is still being produced) and `continueFrom` (the carry token a new conversation starts from). Older services that omit them keep working.
+Privacy note: scripts of the host page can read the browser-stored history, so the widget should only be used on pages whose scripts are trusted.
+
 ### Security model
 Everything rendered or exported is display-only: `launcherLabel`, `position`, `greeting` and the validated `apiBase`. The component never renders or exports a key, content source name, provider, profile identifier or credential, and it does not use `ContentAIClient`.
 
@@ -96,8 +101,8 @@ Not covered by the unit tests (HTL is only compile-checked). Verify on the insta
 
 The widget source is NOT in this repository yet. It is built in the `content-ai-site-assistant` repository (`npm run build:clientlib --prefix widget`, output `widget/dist/assistant.iife.js`) and copied here.
 
-- source commit: `003cc4737c808925f48d1321e1404a7e2f855471` (branch `feat/wknd-assistant-poc`)
-- SHA-256: `7f813b29e76a6c6fd50901eb30e77cedd2cbe86bd6a485fc3f2f65afc538aa02`
+- source commit: `3641fb94039cbc66bfa3ae861fc5cf8a67b8b09c` (branch `feat/wknd-assistant-poc`)
+- SHA-256: `2a7dbd20fd4b8f3fef0db0f03c27078f76233c48891b67cf8952b3276371b0a8`
 - the turn locale is the page language (`<html lang>`, when a plausible BCP-47 tag), falling back to the browser language only when the page has none
 - the same record is in `clientlibs/site/js/assistant.iife.js.info`
 
