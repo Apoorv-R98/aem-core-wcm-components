@@ -1,6 +1,6 @@
 Built widget bundle (generated, do not edit by hand).
 source-repo: content-ai-site-assistant (branch feat/wknd-assistant-poc)
-source-commit: 3641fb94039cbc66bfa3ae861fc5cf8a67b8b09c
+source-commit: 2e1337a919073e8afc6ad98f619d70c8b9962311
 build: npm run build:clientlib --prefix widget  (widget/dist/assistant.iife.js)
-sha256: 2a7dbd20fd4b8f3fef0db0f03c27078f76233c48891b67cf8952b3276371b0a8
+sha256: 30d656d8237a7bdfa789e8d3ab5f34f23c18d65ead27c2ac2c998736b73efa04
 TODO(production): move the widget source and a TypeScript build into this repo, then build this file here.

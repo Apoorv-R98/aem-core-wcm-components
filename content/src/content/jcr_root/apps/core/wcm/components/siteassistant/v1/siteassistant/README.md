@@ -101,8 +101,8 @@ Not covered by the unit tests (HTL is only compile-checked). Verify on the insta
 
 The widget source is NOT in this repository yet. It is built in the `content-ai-site-assistant` repository (`npm run build:clientlib --prefix widget`, output `widget/dist/assistant.iife.js`) and copied here.
 
-- source commit: `3641fb94039cbc66bfa3ae861fc5cf8a67b8b09c` (branch `feat/wknd-assistant-poc`)
-- SHA-256: `2a7dbd20fd4b8f3fef0db0f03c27078f76233c48891b67cf8952b3276371b0a8`
+- source commit: `2e1337a919073e8afc6ad98f619d70c8b9962311` (branch `feat/wknd-assistant-poc`)
+- SHA-256: `30d656d8237a7bdfa789e8d3ab5f34f23c18d65ead27c2ac2c998736b73efa04`
 - the turn locale is the page language (`<html lang>`, when a plausible BCP-47 tag), falling back to the browser language only when the page has none
 - the same record is in `clientlibs/site/js/assistant.iife.js.info`
 
