@@ -23,7 +23,7 @@ Floating launcher and chat panel for the Site Assistant service. The component r
 The component uses the `com.adobe.cq.wcm.core.components.models.SiteAssistant` Sling model. `sitedefault.html` uses `com.adobe.cq.wcm.core.components.models.SiteAssistantSiteDefault`.
 
 ### Conversation history and continuation
-The widget opens on a Conversations screen. Conversation history is kept in the visitor's browser (`localStorage`, not on the server) for up to 24 hours. An overflow menu offers Expand window, Download transcript and Clear history. A visitor can "Continue this conversation" through a server-signed carry token that holds topics, preferences and a short summary; transcripts are never stored by the service or sent to the model.
+The widget opens on a Home screen: a greeting and an explicit "Start conversation" button (no conversation is created until the visitor starts one), with Home and Conversations tabs. The service may supply display hints (`presentation`: launcher label, position, greeting); invalid or missing hints fall back to the widget defaults. The bundled loader also accepts optional `assistantName`, `assistantSubtitle`, `theme` and `promptStarters` fields in `window.SITE_ASSISTANT_CONFIG`; this component does not emit them yet, so the defaults apply. When the service enables follow-up suggestions, an answer can end with one suggested next question the visitor can send with one click. Conversation history is kept in the visitor's browser (`localStorage`, not on the server) for up to 24 hours. An overflow menu offers Expand window, Download transcript and Clear history. A visitor can "Continue this conversation" through a server-signed carry token that holds topics, preferences and a short summary; transcripts are never stored by the service or sent to the model.
 The service contract gains optional fields: `carry` (the signed token returned with a turn), `summaryPending` (the summary is still being produced) and `continueFrom` (the carry token a new conversation starts from). Older services that omit them keep working.
 Privacy note: scripts of the host page can read the browser-stored history, so the widget should only be used on pages whose scripts are trusted.
 
@@ -101,8 +101,8 @@ Not covered by the unit tests (HTL is only compile-checked). Verify on the insta
 
 The widget source is NOT in this repository yet. It is built in the `content-ai-site-assistant` repository (`npm run build:clientlib --prefix widget`, output `widget/dist/assistant.iife.js`) and copied here.
 
-- source commit: `705d8a5b1c4ca23a21c418be06a62127e976d1b0` (branch `feat/wknd-assistant-poc`)
-- SHA-256: `05f31fc827ad583e7e0cc35342c55a43fdaf1059201038ad3a2a7d77f1a44a3e`
+- source commit: `5aa929e59d4943cf211f39287639acbf7c10eb00` (branch `main`)
+- SHA-256: `228f519d578e2ec0f972d07101cb128d959f5be5fd1712269ff5664dbae67d23`
 - the turn locale is the page language (`<html lang>`, when a plausible BCP-47 tag), falling back to the browser language only when the page has none
 - the same record is in `clientlibs/site/js/assistant.iife.js.info`
 
